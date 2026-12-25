@@ -188,6 +188,21 @@ h3.sec{font-size:18px;font-weight:600}
 #sent{font-weight:500;font-size:14px}
 .bar{border-top:1px solid var(--line);background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(10px)}
 .demo{font-size:12px}
+/* 보고서 칸: 검은 바탕에 AI 이름이 나온 비율만큼 하얗게 채워진다. 글자 크기는 칸 폭을 따른다 */
+@property --f{syntax:"<percentage>";inherits:true;initial-value:0%}
+.rep{container-type:inline-size;background:#0d0d0d;color:#fff;border-radius:16px;margin-top:28px;overflow:hidden}
+.rep>*{padding-inline:4cqw}.rep .rtop{display:flex;justify-content:space-between;align-items:flex-start;gap:3cqw;padding-top:4.2cqw}
+.rep h3{font-size:clamp(20px,2.7cqw,34px);line-height:1.25;letter-spacing:-.045em;font-weight:800}
+.rep .eg{display:block;margin-top:6px;font-size:12px;font-weight:600;color:#c9c9c9}
+.rep .nb{display:flex;align-items:flex-end;gap:1.6cqw}.rep .cap{font-size:clamp(12px,1.3cqw,15px);font-weight:600;line-height:1.45;text-align:right}
+.rep .big{font:800 clamp(56px,9cqw,120px)/.8 Archivo,"Arial Black",sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}.rep .big small{font-size:.5em}
+.rep .names{display:grid;gap:.6cqw;padding-block:4cqw 3cqw}.rep .names li{display:flex;align-items:flex-start;gap:1cqw;white-space:nowrap;padding:0}.rep .names li::before{content:none}
+.rep .names span{font:800 clamp(38px,8.4cqw,112px)/1.14 Archivo,"Arial Black",sans-serif;font-stretch:108%;letter-spacing:-.045em;color:transparent;background:linear-gradient(90deg,#fff 0 var(--f),#3d3d3d var(--f));-webkit-background-clip:text;background-clip:text;transition:--f 1.6s cubic-bezier(.2,.7,.1,1)}
+.rep .names span.k{font-family:var(--ko);letter-spacing:-.06em}
+.rep .names em{margin-top:1.4cqw;font:700 clamp(14px,1.9cqw,24px)/1 Archivo,sans-serif;font-style:normal;font-variant-numeric:tabular-nums}
+.rep .names small{margin-top:1.5cqw;font-size:clamp(11px,1.2cqw,14px);color:#9a9a9a}
+.rep .bt{display:flex;justify-content:space-between;gap:2cqw;flex-wrap:wrap;color:#c9c9c9;font-size:clamp(12px,1.25cqw,15px);padding-bottom:3.4cqw}
+@media(max-width:640px){.rep .rtop{display:block}.rep .nb{margin-top:18px;flex-direction:row-reverse;justify-content:flex-end;gap:12px}.rep .cap{text-align:left}.rep .names span{font-size:13cqw}.rep>*{padding-inline:20px}.rep .rtop{padding-top:24px}.rep .bt{padding-bottom:22px;display:block}.rep .bt p+p{margin-top:6px}}
 [hidden]{display:none!important}
 #tbl td.c{white-space:nowrap;padding-inline:6px}td.c.ask::before{vertical-align:1px}
 </style>
@@ -261,11 +276,16 @@ h3.sec{font-size:18px;font-weight:600}
   <p class="verdict" id="verdict"></p>
   <div class="prog" id="prog"><i></i></div>
   <p class="demo">보기 화면입니다. 아래 숫자는 예시이고, 진단 서버에 이으면 실제로 물은 값이 이 자리에 나옵니다.</p>
-  <div class="tiles" id="tiles" hidden></div>
   <div class="live">
     <div><div class="tw"><table id="tbl"></table></div></div>
     <aside class="con" id="con" aria-live="off"><h3><span>지금 하는 일</span><b id="conn"></b></h3><p class="now" id="now"></p><ol id="feed"></ol></aside>
   </div>
+
+  <section class="rep" id="rep" hidden aria-label="보고서">
+    <div class="rtop"><div><h3 id="rt"></h3><span class="eg">예시 화면</span></div><div class="nb"><p class="cap" id="rcap"></p><p class="big"><span id="rbig">0</span><small>%</small></p></div></div>
+    <ul class="names" id="rnames"></ul>
+    <div class="bt"><p>이름이 채워진 만큼 AI의 답에 나옵니다.</p><p id="rq"></p></div>
+  </section>
 
   <div id="miss" hidden><h3 class="sec">이름이 안 나온 질문</h3><p class="secp" id="missp"></p><ul class="nos" id="missl" style="margin-top:0;color:var(--ink);font-size:16px"></ul></div>
 
@@ -373,7 +393,7 @@ function measure(){const sel=[...S.on].sort((a,b)=>a-b).map(i=>S.pool[i]),names=
  const hash=t=>{let h=2166136261;for(const ch of t)h=Math.imul(h^ch.codePointAt(0),16777619);return h>>>0};
  /* 예시 값: 상호·질문·AI로 정해지는 나옴/안 나옴. 실제 값이 아니다 */
  const hitOf=(x,a)=>hash(S.name+"|"+x.q+"|"+AIS[a])%100<(x.w==="추천"||x.w==="메뉴"||x.w==="고민"||x.w==="증상"?38:14);const hits=AIS.map(()=>0),rows=sel.map(()=>0);
- $("#tiles").hidden=true;$("#miss").hidden=true;
+ $("#rep").hidden=true;$("#miss").hidden=true;
  $("#stamp").textContent=S.cat.id+" · 질문 "+sel.length+"개 × AI "+AIS.length+"곳"+(rv.length?" · 비교할 곳 "+rv.length+"곳":"");
  const v=$("#verdict");v.replaceChildren(S.name+", ",el("b",{textContent:"재는 중"}),"입니다");
  const tb=el("tbody",{},...sel.map(x=>el("tr",{},el("td",{textContent:x.q}),...AIS.map(()=>el("td",{className:"c lock",textContent:"기다림"})))));
@@ -396,7 +416,11 @@ function measure(){const sel=[...S.on].sort((a,b)=>a-b).map(i=>S.pool[i]),names=
   if(me!==S.run)return;con.classList.add("end");now.textContent=total+"번을 물었습니다. 같은 질문을 날마다 다시 묻습니다.";$("#conn").textContent=total+" / "+total;
   const sum=hits.reduce((x,y)=>x+y,0),empty=sel.filter((x,i)=>!rows[i]);
   v.replaceChildren(total+"번 물어 ",el("b",{textContent:sum+"번"})," "+S.name+" 이름이 나왔습니다");
-  $("#tiles").replaceChildren(...AIS.map((a,i)=>el("div",{},el("b",{textContent:hits[i]+" / "+sel.length}),el("span",{textContent:a+"에 "+sel.length+"번 물어 나온 횟수"}))));$("#tiles").hidden=false;
+  const pct=x=>Math.round(100*x/sel.length),SHORT=["ChatGPT","네이버 AI","구글 AI 개요"];
+  $("#rt").replaceChildren("AI의 추천에",el("br"),jo(S.name,"을","를"));$("#rcap").replaceChildren("질문을 물었을 때",el("br"),jo(S.name,"이","가")+" 나온 비율");$("#rbig").textContent=Math.round(100*sum/total);
+  $("#rq").textContent="질문 "+sel.length+"개 × AI "+AIS.length+"곳, "+total+"번 물었습니다. 맡기시면 질문 50개를 날마다 묻습니다.";
+  $("#rnames").replaceChildren(...AIS.map((a,i)=>{const sp=el("span",{className:/[가-힣]/.test(SHORT[i])?"k":"",textContent:SHORT[i]});sp.style.setProperty("--f","0%");sp.dataset.p=pct(hits[i]);return el("li",{},sp,el("em",{textContent:pct(hits[i])+"%"}),el("small",{textContent:sel.length+"번 중 "+hits[i]+"번"}))}));
+  $("#rep").hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#rnames span").forEach((sp,i)=>setTimeout(()=>sp.style.setProperty("--f",sp.dataset.p+"%"),still()?0:200+i*140))));
   $("#missp").textContent=empty.length?"질문 "+sel.length+"개 가운데 "+empty.length+"개는 AI 세 곳 어디에도 이름이 없었습니다.":"";$("#missl").replaceChildren(...empty.map(x=>el("li",{textContent:x.q})));$("#miss").hidden=!empty.length;
   $("#ch").textContent=sum?S.name+" 이름이 더 많은 질문에 나오게 하려면":S.name+" 이름이 AI 답에 나오게 하려면";
   say(el("b",{textContent:"다 물었습니다"}))})()}
