@@ -206,6 +206,7 @@ h3.sec{font-size:18px;font-weight:600}
 [hidden]{display:none!important}
 #tbl td.c{white-space:nowrap;padding-inline:6px}td.c.ask::before{vertical-align:1px}
 details.more{margin-top:8px}details.more summary{cursor:pointer;font-size:13px;color:#5B6170;list-style:none;display:inline-block;padding:6px 0}details.more summary::before{content:'+ '}details.more[open] summary::before{content:'− '}details.more summary::-webkit-details-marker{display:none}details.more select,details.more form{margin-top:8px}.ask .l2{margin-top:14px}
+.askbox{background:var(--tint);border-radius:14px;padding:18px 18px 14px;margin:0 0 18px}.askbox h3{margin:0 0 4px;font-size:20px}.askbox p{margin:0 0 12px;font-size:13.5px;color:#5B6170}.askbox .add{margin-top:12px}.card.ask>.f{display:none}
 </style>
 <div class="top"><div class="w"><span class="la mk">SIGNAL</span>
 <ol class="steps" id="steps"><li>1<span> 넣기</span></li><li>2<span> 확인</span></li><li>3<span> 질문</span></li><li>4<span> 재기</span></li></ol></div></div>
@@ -242,6 +243,8 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;font-size:13px;c
         <div class="f"><label for="fname">상호</label><input id="fname" type="text" maxlength="40"></div>
         <div class="f"><label for="farea">지역</label><input id="farea" type="text" placeholder="예: 서울 강남구" maxlength="30"></div>
       </div>
+      <div class="askbox" id="askbox" hidden><h3 id="askq"></h3><p>하나만 눌러 주세요. 그러면 손님이 묻는 말과 비교할 곳을 저희가 채웁니다.</p><div class="chips" id="askchips"></div>
+        <form class="add" id="askform"><input type="text" id="askin" aria-label="하는 일을 한 낱말로" placeholder="여기에 없으면 한 낱말로 (예: 케이터링, 필라테스, 떡볶이)" maxlength="30"><button class="btn g">확인</button></form><p class="err" id="eask" role="status"></p></div>
       <div class="f"><span class="l">업종</span><div class="chips" id="catchips"></div><details class="more"><summary>여기에 없으면 전체에서 고르기</summary><select id="fcat" aria-label="업종 전체"></select></details><small id="catnote"></small></div>
       <div class="f" id="kbox"><label for="fkind">하는 일을 한 낱말로</label><input id="fkind" type="text" placeholder="예: 동물병원, 필라테스, 세무사" maxlength="30"><small>이 말이 질문에 그대로 들어갑니다.</small></div>
       <div class="f" id="jbox"><span class="l" id="jlabel">대표로 하는 일</span><div class="chips" id="jobs"></div>
@@ -349,7 +352,7 @@ function start(q,ar){q=q.trim();ar=(ar||"").trim();if(!q){$("#e0").textContent="
  if(!site&&/\s/.test(S.name))S.alias=[S.name.replace(/\s+/g,"")];
  $("#fname").value=S.name;$("#farea").value=ar;$("#fkind").value="";$("#e1").textContent="";
  const sel=$("#fcat");sel.replaceChildren(el("option",{value:"",textContent:"업종을 골라 주세요"}),...Object.keys(BIG).filter(b=>b!=="none").map(b=>{const g=el("optgroup",{label:BIG[b]});g.append(...CATS.filter(c=>c.big===b).map(c=>el("option",{value:c.id,textContent:c.id})));return g}));
- sel.value=c?c.id:"";setCat(c,q);go(1);log(q,c)}
+ sel.value=c?c.id:"";go(1);setCat(c,q);log(q,c)}
 function setRiv(){const c=S.cat,keep=S.riv.filter(r=>r.mine);if(!c){S.riv=keep;return}
  const K=c.K||c.id,auto={n:(c.big==="local"||c.big==="service"?"같은 동네 ":"같은 종류 ")+K+" (저희가 찾습니다)",on:true,auto:true};
  const me=S.name.replace(/\s/g,""),br=(RIV[c.id]||[]).filter(n=>!me.includes(core(n)));
@@ -365,9 +368,16 @@ function setCat(c,hint){S.cat=c||null;const full=c&&c.full;setRiv();catChips();
  $("#kbox").hidden=!c||full;$("#jbox").hidden=!c||!c.jobs.length;$("#nbox").hidden=!c||!c.narrow.length;
  $("#jlabel").textContent=!c?"":c.id==="식당"?"대표 메뉴 (하나 눌러 주세요)":c.big==="brand"?"대표 제품":c.id==="정형외과·통증"?"많이 보는 증상":c.id==="학원"?"가르치는 과목":"대표로 하는 일";
  $("#catnote").textContent=!c?"상호만으로는 업종을 알 수 없습니다. 위에서 눌러 주세요.":full?"손님 마음 "+c.minds.length+"가지, 질문 "+c.q.length+"개가 준비된 업종입니다.":"이 업종은 기본 질문 "+c.q.length+"개로 시작하고, 계약 뒤 업종에 맞춰 질문을 새로 씁니다.";
- $("#kindtag").textContent=c?BIG[c.big]:"업종 확인 전";chips()}
+ $("#kindtag").textContent=c?BIG[c.big]:"여쭤볼 것 하나";chips();
+ /* 상호만으로 모르면 먼저 묻는다 */
+ const card=$("#askbox").parentNode;card.classList.toggle("ask",!c);$("#askbox").hidden=!!c;$("#eask").textContent="";
+ if(!c){$("#askq").textContent=jo(S.name||"이곳","은","는")+" 무엇을 하는 곳인가요?";
+  $("#askchips").replaceChildren(...CATS.filter(x=>x.full).map(x=>{const b=el("button",{className:"chip",type:"button",textContent:x.id});b.onclick=()=>{$("#fcat").value=x.id;setCat(x,S.name)};return b}))}
+ if(S.step===1){$("#next").disabled=!c;$("#say").textContent=c?"맞으면 아래 단추를 누르세요":"무엇을 하는 곳인지 먼저 눌러 주세요"}}
+$("#askform").addEventListener("submit",e=>{e.preventDefault();const v=$("#askin").value.trim();if(!v)return;const c=detect(v);
+ if(c){$("#askin").value="";$("#fcat").value=c.id;setCat(c,S.name+" "+v)}else $("#eask").textContent="「"+v+"」에 맞는 업종을 아직 못 찾았습니다. 위에서 가장 가까운 것을 눌러 주세요."});
 $("#fcat").onchange=e=>setCat(catOf(e.target.value),S.name);
-function log(q,c){const L=[["입력을 받았습니다","「"+q+"」"],["업종을 가립니다",c?"「"+(c.id==="식당"&&menuOf(q)?menuOf(q)+" 집":c.id)+"」으로 읽었습니다. 맞는지 봐 주세요":"상호만으로는 알 수 없습니다. 오른쪽에서 골라 주세요"],["손님 마음을 불러옵니다",c?c.minds.join(" · "):"업종을 고르면 나옵니다"],["비교할 곳을 찾습니다",c?"같은 동네 · 같은 업종에서 손님이 함께 견주는 곳을 찾습니다":"업종을 고르면 찾습니다"]];
+function log(q,c){const L=[["입력을 받았습니다","「"+q+"」"],["업종을 가립니다",c?"「"+(c.id==="식당"&&menuOf(q)?menuOf(q)+" 집":c.id)+"」으로 읽었습니다. 맞는지 봐 주세요":"상호만으로는 알 수 없어 여쭙니다. 오른쪽에서 하나만 눌러 주세요"],["손님 마음을 불러옵니다",c?c.minds.join(" · "):"업종을 고르면 나옵니다"],["비교할 곳을 찾습니다",c?"같은 동네 · 같은 업종에서 손님이 함께 견주는 곳을 찾습니다":"업종을 고르면 찾습니다"]];
  const ol=$("#log");ol.replaceChildren(...L.map(([a,b])=>el("li",{},el("i"),el("div",{},a,el("small",{textContent:b})))));
  let i=0;const me=S.run,tick=()=>{if(me!==S.run)return;const li=ol.children[i];if(!li)return;li.className="ok";li.firstChild.textContent="✓";i++;S.timer=setTimeout(tick,420)};S.timer=setTimeout(tick,200)}
 function chips(){
