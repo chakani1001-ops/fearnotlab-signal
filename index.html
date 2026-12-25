@@ -207,19 +207,28 @@ h3.sec{font-size:18px;font-weight:600}
 #tbl td.c{white-space:nowrap;padding-inline:6px}td.c.ask::before{vertical-align:1px}
 details.more{margin-top:8px}details.more summary{cursor:pointer;font-size:13px;color:#5B6170;list-style:none;display:inline-block;padding:6px 0}details.more summary::before{content:'+ '}details.more[open] summary::before{content:'− '}details.more summary::-webkit-details-marker{display:none}details.more select,details.more form{margin-top:8px}.ask .l2{margin-top:14px}
 .askbox{background:var(--tint);border-radius:14px;padding:18px 18px 14px;margin:0 0 18px}.askbox h3{margin:0 0 4px;font-size:20px}.askbox p{margin:0 0 12px;font-size:13.5px;color:#5B6170}.askbox .add{margin-top:12px}.card.ask>.f{display:none}
+.steps{display:none!important}
+.one{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:start;margin-bottom:48px}
+.colL{position:sticky;top:76px}.colL h1{font-size:clamp(30px,3.6vw,46px)}.colL .ask{display:block}.colL .ask input{width:100%;box-sizing:border-box}.colL .ask .btn{width:100%;margin-top:16px}
+.colR{min-width:0}.colR .ph{border:1px dashed var(--line);border-radius:16px;padding:28px;background:var(--soft)}.colR .ph p{color:#5B6170;font-size:14px;margin:6px 0 16px}
+.colR:not(.empty) .ph{display:none}.colR.empty .card,.colR.empty #qwrap,.colR.empty .go2{display:none}
+.colR .card{margin:0}.colR .row2{display:none}.colR .card .hd b{font-size:15px}
+#qwrap{margin-top:22px}#qwrap .qh{font-size:20px;margin:0 0 6px}#qwrap .lead{font-size:14px;margin:0 0 12px}#qwrap .ln{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}#qwrap .ln b{font-size:13px}
+#cnt.full em{color:#C2410C}.go2{position:sticky;bottom:12px;margin-top:18px;z-index:3}.go2 .btn{width:100%;min-height:58px;box-shadow:0 8px 24px rgba(20,24,40,.18)}
+@media(max-width:860px){.one{grid-template-columns:minmax(0,1fr);gap:24px}.colL{position:static}}
 </style>
 <div class="top"><div class="w"><span class="la mk">SIGNAL</span>
 <ol class="steps" id="steps"><li>1<span> 넣기</span></li><li>2<span> 확인</span></li><li>3<span> 질문</span></li><li>4<span> 재기</span></li></ol></div></div>
 
 <main class="scr w" id="s0">
   <h1>AI에게 물으면<br>우리 이름이 <b>나옵니까</b></h1>
-  <p class="lead">손님이 AI에 칠 질문을 그대로 묻고, 답에 이름이 나온 횟수를 셉니다. 상호와 지역만 적으면 됩니다. 나머지는 저희가 채워 보여 드립니다.</p>
+  <p class="lead">손님이 AI에 칠 질문을 그대로 묻고, 답에 이름이 나온 횟수를 셉니다. 상호와 지역만 적으면 오른쪽에 업종, 대표 메뉴, 비교할 곳, 질문이 바로 채워집니다.</p>
   <form class="ask" id="ask" novalidate>
     <label for="query">홈페이지 주소 또는 상호</label>
     <input id="query" type="text" placeholder="예: 김상구치과" autocomplete="organization" maxlength="80">
     <label for="area0" class="l2">지역</label>
     <input id="area0" type="text" placeholder="예: 강남, 서울 마포구 합정 (전국이면 비워 두세요)" autocomplete="address-level2" maxlength="30">
-    <button class="btn" type="submit" style="min-height:64px">진단 시작</button>
+    <button class="btn" type="submit" style="min-height:64px">이대로 재기</button>
     <p class="err" id="e0" role="status"></p>
   </form>
   <div class="try">업종마다 질문이 다릅니다. 눌러 보세요 <button class="chip" type="button" data-try="청담 한우집" data-area="서울 강남구 청담동">식당</button><button class="chip" type="button" data-try="김상구치과" data-area="서울 마포구">치과</button><button class="chip" type="button" data-try="바른정형외과">정형외과</button><button class="chip" type="button" data-try="수분크림 화장품">화장품</button><button class="chip" type="button" data-try="아파트 인테리어">인테리어</button></div>
@@ -338,12 +347,18 @@ function setPool(){const own=S.pool.filter(x=>x.own),seen=new Set();
  const used=new Set(),pick=[];S.pool.forEach((x,i)=>{if(x.own||(!used.has(x.w)&&pick.length<MAXQ&&x.w!=="외국어"||S.scope==="해외"&&x.w==="외국어"&&pick.length<2)){if(!x.own)used.add(x.w);pick.push(i)}});
  S.on=new Set(pick.slice(0,MAXQ));S.mind=""}
 
-function go(n){S.step=n;[0,1,2,3].forEach(i=>{$("#s"+i).hidden=i!==n});[...$("#steps").children].forEach((li,i)=>li.className=i===n?"on":i<n?"done":"");
- const bar=$("#bar");bar.hidden=n===0;const nx=$("#next"),bk=$("#back");nx.disabled=false;S.run++;clearTimeout(S.timer);
- if(n===1){nx.textContent="질문 고르기";bk.hidden=true;$("#say").textContent="맞으면 아래 단추를 누르세요"}
- if(n===2){bk.hidden=false;bk.textContent="확인으로";qdraw()}
- if(n===3){nx.textContent="미팅 신청";bk.hidden=false;bk.textContent="질문 다시 고르기";$("#say").textContent=""}
- scrollTo(0,0)}
+function go(n){S.step=n;$("#s3").hidden=n!==3;const bar=$("#bar"),nx=$("#next"),bk=$("#back");S.run++;clearTimeout(S.timer);nx.disabled=false;
+ bar.hidden=n!==3;bk.hidden=n!==3;
+ if(n===3){nx.textContent="미팅 신청";bk.textContent="질문 다시 고르기";$("#say").textContent="";requestAnimationFrame(()=>$("#s3").scrollIntoView({behavior:still()?"auto":"smooth",block:"start"}))}
+ else $("#one").scrollIntoView({behavior:still()?"auto":"smooth",block:"start"})}
+/* 적는 대로 오른쪽을 채운다 */
+function sync(){const R=$("#colR"),q=$("#query").value.trim();R.classList.toggle("empty",!q);$("#qwrap").hidden=!S.cat;$("#go2").hidden=!S.cat;
+ if(!q||!S.cat)return;S.area=$("#area0").value.trim();$("#farea").value=S.area;S.kind=$("#fkind").value.trim();
+ const tk=S.area.split(/\s+/).filter(Boolean);S.scope=!placed()||!tk.length?"전국":(tk.includes(S.scope)||S.scope==="해외")?S.scope:tk[tk.length-1];
+ const keep=new Set([...S.on].map(i=>S.pool[i]&&S.pool[i].w)),first=!S.pool.length;S.pool=S.pool.filter(x=>x.own);setPool();S.step=2;qdraw()}
+let LT=0;function live(){clearTimeout(LT);LT=setTimeout(()=>{const q=$("#query").value.trim(),ar=$("#area0").value.trim();
+ if(!q){S.cat=null;S.name0="";sync();return}
+ if(q!==S.name0){S.name0=q;start(q,ar)}else sync()},still()?0:220)}
 
 /* 2 확인 */
 function start(q,ar){q=q.trim();ar=(ar||"").trim();if(!q){$("#e0").textContent="홈페이지 주소나 상호를 적어 주세요";return}$("#e0").textContent="";
@@ -352,7 +367,7 @@ function start(q,ar){q=q.trim();ar=(ar||"").trim();if(!q){$("#e0").textContent="
  if(!site&&/\s/.test(S.name))S.alias=[S.name.replace(/\s+/g,"")];
  $("#fname").value=S.name;$("#farea").value=ar;$("#fkind").value="";$("#e1").textContent="";
  const sel=$("#fcat");sel.replaceChildren(el("option",{value:"",textContent:"업종을 골라 주세요"}),...Object.keys(BIG).filter(b=>b!=="none").map(b=>{const g=el("optgroup",{label:BIG[b]});g.append(...CATS.filter(c=>c.big===b).map(c=>el("option",{value:c.id,textContent:c.id})));return g}));
- sel.value=c?c.id:"";go(1);setCat(c,q);log(q,c)}
+ sel.value=c?c.id:"";S.step=2;setCat(c,q);log(q,c)}
 function setRiv(){const c=S.cat,keep=S.riv.filter(r=>r.mine);if(!c){S.riv=keep;return}
  const K=c.K||c.id,auto={n:(c.big==="local"||c.big==="service"?"같은 동네 ":"같은 종류 ")+K+" (저희가 찾습니다)",on:true,auto:true};
  const me=S.name.replace(/\s/g,""),br=(RIV[c.id]||[]).filter(n=>!me.includes(core(n)));
@@ -373,7 +388,7 @@ function setCat(c,hint){S.cat=c||null;const full=c&&c.full;setRiv();catChips();
  const card=$("#askbox").parentNode;card.classList.toggle("ask",!c);$("#askbox").hidden=!!c;$("#eask").textContent="";
  if(!c){$("#askq").textContent=jo(S.name||"이곳","은","는")+" 무엇을 하는 곳인가요?";
   $("#askchips").replaceChildren(...CATS.filter(x=>x.full).map(x=>{const b=el("button",{className:"chip",type:"button",textContent:x.id});b.onclick=()=>{$("#fcat").value=x.id;setCat(x,S.name)};return b}))}
- if(S.step===1){$("#next").disabled=!c;$("#say").textContent=c?"맞으면 아래 단추를 누르세요":"무엇을 하는 곳인지 먼저 눌러 주세요"}}
+ sync()}
 $("#askform").addEventListener("submit",e=>{e.preventDefault();const v=$("#askin").value.trim();if(!v)return;const c=detect(v);
  if(c){$("#askin").value="";$("#fcat").value=c.id;setCat(c,S.name+" "+v)}else $("#eask").textContent="「"+v+"」에 맞는 업종을 아직 못 찾았습니다. 위에서 가장 가까운 것을 눌러 주세요."});
 $("#fcat").onchange=e=>setCat(catOf(e.target.value),S.name);
@@ -410,11 +425,11 @@ function qdraw(){const c=S.cat;$("#mkind").textContent=c.id+(S.area?" · "+S.are
  const minds=[...new Set(S.pool.map(x=>x.own?"직접 쓴 질문":x.w))];
  $("#minds").replaceChildren(...["",...minds].map(m=>{const n=m?S.pool.filter(x=>(x.own?"직접 쓴 질문":x.w)===m).length:S.pool.length,b=el("button",{className:"chip",type:"button",textContent:(m||"전체")+" "+n});b.setAttribute("aria-pressed",S.mind===m);b.onclick=()=>{S.mind=m;qdraw()};return b}));
  $("#qs").replaceChildren(...S.pool.map((x,i)=>{if(S.mind&&(x.own?"직접 쓴 질문":x.w)!==S.mind)return null;const b=el("button",{className:"q",type:"button"},el("i",{textContent:S.on.has(i)?"✓":"+"}),el("span",{},x.q,el("em",{textContent:x.own?"직접 쓴 질문":x.w})));
-  b.setAttribute("aria-pressed",S.on.has(i));b.onclick=()=>{if(S.on.has(i))S.on.delete(i);else if(S.on.size<MAXQ)S.on.add(i);else{$("#say").textContent="질문은 "+MAXQ+"개까지입니다. 하나를 빼고 고르세요";return}qdraw()};return b}).filter(Boolean));
+  b.setAttribute("aria-pressed",S.on.has(i));b.onclick=()=>{if(S.on.has(i))S.on.delete(i);else if(S.on.size<MAXQ)S.on.add(i);else{$("#cnt").classList.add("full");return}qdraw()};return b}).filter(Boolean));
  $("#cnt").replaceChildren("잴 질문 ",el("em",{textContent:S.on.size+"/"+MAXQ}),el("span",{textContent:"손님 마음 "+new Set([...S.on].map(i=>S.pool[i].w)).size+"가지 · 비교할 곳 "+S.riv.filter(r=>r.on).length+"곳"}));
- const nx=$("#next");nx.disabled=!S.on.size;nx.textContent=S.on.size?"재기 시작":"질문을 골라 주세요";$("#say").textContent=S.on.size?"질문 "+S.on.size+"개를 AI "+AIS.length+"곳에 묻습니다":"질문을 하나 이상 골라 주세요"}
+ const g=$("#go2b");g.disabled=!S.on.size;g.textContent=S.on.size?"질문 "+S.on.size+"개를 AI "+AIS.length+"곳에 재기":"질문을 골라 주세요"}
 $("#own").addEventListener("submit",e=>{e.preventDefault();const v=$("#ownin").value.trim();if(!v)return;S.pool.push({q:v,w:"직접",own:true});if(S.on.size<MAXQ)S.on.add(S.pool.length-1);$("#ownin").value="";S.mind="";qdraw()});
-$("#fix").onclick=()=>go(1);
+
 
 /* 4 재는 모습: 표의 칸이 하나씩 「묻는 중 → 답 받음」으로 바뀌고, 오른쪽에 지금 하는 일이 흐른다. 값은 보이지 않는다 */
 function measure(){const sel=[...S.on].sort((a,b)=>a-b).map(i=>S.pool[i]),names=[S.name,...S.alias],rv=S.riv.filter(r=>r.on).map(r=>r.n),me=S.run,total=sel.length*AIS.length;
@@ -453,14 +468,24 @@ function measure(){const sel=[...S.on].sort((a,b)=>a-b).map(i=>S.pool[i]),names=
   $("#ch").textContent=sum?S.name+" 이름이 더 많은 질문에 나오게 하려면":S.name+" 이름이 AI 답에 나오게 하려면";
   say(el("b",{textContent:"다 물었습니다"}))})()}
 
-$("#ask").addEventListener("submit",e=>{e.preventDefault();start($("#query").value,$("#area0").value)});
-document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{$("#query").value=b.dataset.try;$("#area0").value=b.dataset.area||"";start(b.dataset.try,b.dataset.area||"")});
-$("#next").onclick=()=>{if(S.step===1)confirm1();else if(S.step===2){go(3);measure()}else if(S.step===3){$("#call").scrollIntoView({behavior:still()?"auto":"smooth",block:"center"});$("#phone").focus({preventScroll:true})}};
-$("#back").onclick=()=>go(S.step-1);
-$("#reset").onclick=()=>{$("#query").value="";go(0);$("#query").focus()};
+$("#ask").addEventListener("submit",e=>{e.preventDefault();clearTimeout(LT);const q=$("#query").value.trim();if(q&&q!==S.name0){S.name0=q;start(q,$("#area0").value)}run()});
+$("#query").addEventListener("input",live);$("#area0").addEventListener("input",live);
+document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{$("#query").value=b.dataset.try;$("#area0").value=b.dataset.area||"";S.name0=b.dataset.try;start(b.dataset.try,b.dataset.area||"")});
+const run=()=>{if(!$("#query").value.trim()){$("#e0").textContent="상호를 적어 주세요";$("#query").focus();return}$("#e0").textContent="";
+ if(!S.cat){$("#askbox").scrollIntoView({behavior:still()?"auto":"smooth",block:"center"});$("#eask").textContent="무엇을 하는 곳인지 하나만 눌러 주세요";return}
+ if(!S.on.size)return;S.name=$("#query").value.trim().replace(/^https?:\/\//,"").replace(/\/.*$/,"");go(3);measure()};
+$("#next").onclick=()=>{if(S.step===3){$("#call").scrollIntoView({behavior:still()?"auto":"smooth",block:"center"});$("#phone").focus({preventScroll:true})}};
+$("#back").onclick=()=>go(2);
+$("#reset").onclick=()=>{$("#query").value="";$("#area0").value="";S.name0="";S.cat=null;go(2);sync();$("#query").focus()};
 $("#call").addEventListener("submit",e=>{e.preventDefault();const p=$("#phone").value.replace(/\D/g,""),s=$("#sent");
  s.textContent=p.length<9?"전화번호를 다시 봐 주세요.":!$("#agree").checked?"동의해 주셔야 신청할 수 있습니다.":"시안 화면이라 전송되지 않습니다. 홈페이지에 넣으면 이 자리에서 접수되고, 저희가 전화드려 미팅을 잡습니다."});
-go(0);
+(()=>{const s0=$("#s0"),s1=$("#s1"),s2=$("#s2"),one=el("div",{className:"one",id:"one"}),L=el("div",{className:"colL"}),R=el("div",{className:"colR empty",id:"colR"});
+ s0.prepend(one);one.append(L,R);L.append(s0.querySelector("h1"),s0.querySelector(".lead"),$("#ask"));
+ const card=$("#askbox").parentNode,qw=el("div",{id:"qwrap",hidden:true},el("h3",{className:"qh",textContent:"손님은 이렇게 묻습니다"}),$("#s2lead"),$("#scopeln"),$("#cnt"),$("#minds"),$("#qs"),$("#own"));
+ const g=el("div",{className:"go2",id:"go2",hidden:true},el("button",{className:"btn",type:"button",id:"go2b"}));
+ R.append(el("div",{className:"ph"},el("b",{textContent:"상호를 적으면 여기에 채워집니다"}),el("p",{textContent:"업종, 대표 메뉴, 비교할 곳, 손님이 묻는 말을 저희가 먼저 채웁니다. 다른 것만 눌러서 바꾸면 됩니다."}),s0.querySelector(".try")),card,qw,g);
+ s1.hidden=true;s2.hidden=true})();
+$("#go2b").onclick=run;S.step=2;sync();
 </script>
 
 </body>
